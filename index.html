@@ -6,7 +6,7 @@
 <title>จองรถตู้ออกหน้างาน</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  :root { --brand:#0E7C86; --ok:#1B8A5A; --warn:#D9822B; --bg:#F4F6F8; --card:#fff; --text:#1F2933; --muted:#6B7785; --line:#E1E5EA; }
+  :root { --brand:#0E7C86; --ok:#1B8A5A; --warn:#D9822B; --bad:#C0392B; --bg:#F4F6F8; --card:#fff; --text:#1F2933; --muted:#6B7785; --line:#E1E5EA; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
   header { background:var(--brand); color:#fff; padding:16px; }
@@ -17,24 +17,32 @@
   .card h2 { font-size:15px; margin:0 0 10px; }
   label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
   input, select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-size:15px; background:#fff; font-family:inherit; }
-  textarea { min-height:60px; }
-  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  textarea { min-height:56px; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
   button { width:100%; padding:12px; border:0; border-radius:10px; font-size:16px; font-weight:600; margin-top:10px; font-family:inherit; }
   .primary { background:var(--brand); color:#fff; } .secondary { background:#E6F2F3; color:var(--brand); }
+  .ghost { background:none; border:1.5px dashed var(--brand); color:var(--brand); }
   button:disabled { opacity:.5; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .chip { padding:6px 10px; border-radius:16px; background:#EEF1F4; font-size:13px; border:1px solid transparent; }
-  .chip.on { border-color:var(--brand); background:#E6F2F3; color:var(--brand); }
+  .leg { border:1px solid var(--line); border-radius:10px; padding:10px 12px 12px; margin-top:10px; position:relative; }
+  .leg-h { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:14px; color:var(--brand); }
+  .leg-h .x { background:none; color:var(--bad); width:auto; padding:4px 8px; margin:0; font-size:13px; }
+  .leg label { margin-top:6px; }
+  .other { margin-top:6px; }
   .busy { font-size:13px; padding:6px 8px; border-left:3px solid var(--warn); background:#FFF6EC; border-radius:4px; margin-top:6px; }
-  .free { font-size:13px; color:var(--ok); }
-  .kv { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
-  .kv span:first-child { color:var(--muted); } .kv:last-child { border:0; }
+  .okbox { border-left-color:var(--ok); background:#E7F6EE; }
+  .free { font-size:13px; color:var(--ok); margin-top:6px; }
+  .tl { border-left:3px solid var(--brand); margin:8px 0 4px 6px; padding-left:12px; }
+  .tl .s { position:relative; padding:4px 0 10px; font-size:14px; }
+  .tl .s::before { content:''; position:absolute; left:-19px; top:8px; width:11px; height:11px; border-radius:50%; background:var(--brand); }
+  .tl .m { font-size:12px; color:var(--muted); }
+  .tl a { color:var(--brand); font-size:12px; }
+  .late { color:var(--bad); font-size:12px; }
   .status { font-weight:700; padding:8px 10px; border-radius:8px; margin-bottom:8px; }
   .status.CONFIRMED { background:#E7F6EE; color:var(--ok); } .status.PENDING { background:#FFF1E2; color:var(--warn); }
   .hint { font-size:12px; color:var(--muted); margin-top:4px; }
   a.link { color:var(--brand); font-weight:600; }
-  #err { color:#C0392B; font-size:14px; white-space:pre-wrap; }
-  .hidden { display:none; }
+  #err { color:var(--bad); font-size:14px; white-space:pre-wrap; margin-top:8px; }
+  .hidden { display:none !important; }
   .loading { text-align:center; padding:40px; color:var(--muted); }
 </style>
 </head>
@@ -48,31 +56,24 @@
 
   <form id="form" class="hidden" onsubmit="return false">
     <div class="card">
-      <h2>1. ไปไหน</h2>
-      <label>ปลายทาง (หน้างาน / สถานี)</label>
-      <select id="destSel"></select>
-      <input id="destOther" class="hidden" placeholder="พิมพ์ชื่อสถานที่หรือที่อยู่" style="margin-top:6px">
-      <label>โครงการ</label>
-      <input id="project" list="projList" placeholder="เช่น ชื่อโครงการ/ทีม">
-      <datalist id="projList"></datalist>
-      <label>งานที่ไปทำ (ไม่บังคับ)</label>
-      <input id="purpose" placeholder="เช่น ตรวจตู้ SIG, ประชุมหน้างาน">
+      <h2>📅 วันที่เดินทาง</h2>
+      <input type="date" id="date">
+      <div id="dayBusy"></div>
     </div>
 
     <div class="card">
-      <h2>2. เมื่อไหร่</h2>
-      <div class="row">
-        <div><label>วันที่</label><input type="date" id="date"></div>
-        <div><label>เวลาออก</label><input type="time" id="time" step="900"></div>
-      </div>
-      <div id="dayBusy"></div>
-      <label>เวลาที่ใช้ที่หน้างาน</label>
-      <div class="chips" id="siteChips"></div>
-      <input type="number" id="siteMin" min="10" max="720" step="10" style="margin-top:6px">
-      <div class="hint">นาที (ไม่รวมเวลาเดินทาง ระบบคำนวณให้)</div>
-      <div class="row">
-        <div><label>ผู้โดยสาร (คน)</label><select id="passengers"></select></div>
-      </div>
+      <h2>🧭 เส้นทาง</h2>
+      <div class="hint">เพิ่มได้หลายช่วง เช่น Office 07:00 → OR13, OR13 08:00 → OR14 …</div>
+      <div id="legs"></div>
+      <button class="ghost" id="btnAdd">+ เพิ่มช่วงเดินทาง</button>
+    </div>
+
+    <div class="card">
+      <h2>👥 รายละเอียด</h2>
+      <label>ผู้โดยสาร (คน)</label>
+      <select id="passengers"></select>
+      <label>งานที่ไปทำ (ไม่บังคับ)</label>
+      <input id="purpose" placeholder="เช่น ตรวจตู้ SIG, ประชุมหน้างาน">
       <label>หมายเหตุ (ไม่บังคับ)</label>
       <textarea id="note" placeholder="เช่น ขนอุปกรณ์ไปด้วย"></textarea>
     </div>
@@ -93,7 +94,9 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQoig13I-_yUPmshtmtI4S
 /* ============================== */
 
 let INIT = null;
+const OTHER = '__other';
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
 async function api(action, data) {
   const res = await fetch(GAS_URL, {
@@ -106,33 +109,100 @@ async function api(action, data) {
   return j;
 }
 
-function formData() {
-  const sel = $('destSel').value;
-  return {
-    destination: sel === '__other' ? $('destOther').value.trim() : sel,
-    project: $('project').value.trim(), purpose: $('purpose').value.trim(),
-    date: $('date').value, time: $('time').value,
-    siteMin: Number($('siteMin').value), passengers: Number($('passengers').value), note: $('note').value.trim(),
-  };
+/* ---------- legs UI ---------- */
+function placeOptions(selected) {
+  const names = INIT.places;
+  const isOther = selected && !names.includes(selected);
+  return '<option value="">— เลือก —</option>' +
+    names.map(n => `<option value="${esc(n)}" ${n === selected ? 'selected' : ''}>${esc(n)}</option>`).join('') +
+    `<option value="${OTHER}" ${isOther ? 'selected' : ''}>✏️ พิมพ์เอง…</option>`;
+}
+function placeField(cls, value) {
+  const isOther = value && !INIT.places.includes(value);
+  return `<select class="${cls}">${placeOptions(value)}</select>
+          <input class="${cls}-o other ${isOther ? '' : 'hidden'}" placeholder="ชื่อสถานที่ / ที่อยู่ / พิกัด" value="${isOther ? esc(value) : ''}">`;
+}
+function addLeg(from, to, time) {
+  const n = $('legs').children.length;
+  if (n >= INIT.config.maxLegs) { $('err').textContent = 'เพิ่มได้สูงสุด ' + INIT.config.maxLegs + ' ช่วง'; return; }
+  const div = document.createElement('div');
+  div.className = 'leg';
+  div.innerHTML = `
+    <div class="leg-h"><span class="t"></span><button class="x" type="button">ลบ</button></div>
+    <div class="row">
+      <div><label>ต้นทาง</label>${placeField('from', from)}</div>
+      <div><label>ปลายทาง</label>${placeField('to', to)}</div>
+    </div>
+    <label>เวลาออก</label><input type="time" class="time" step="900" value="${time || ''}">`;
+  div.querySelector('.x').onclick = () => { div.remove(); renumber(); hidePreview(); };
+  div.querySelectorAll('select').forEach(s => s.onchange = () => {
+    s.nextElementSibling.classList.toggle('hidden', s.value !== OTHER);
+    hidePreview();
+  });
+  div.querySelectorAll('input').forEach(i => i.addEventListener('change', hidePreview));
+  $('legs').appendChild(div);
+  renumber();
+}
+function renumber() {
+  [...$('legs').children].forEach((d, i, all) => {
+    d.querySelector('.t').textContent = 'ช่วงที่ ' + (i + 1);
+    d.querySelector('.x').classList.toggle('hidden', all.length === 1);
+  });
+}
+function readPlace(div, cls) {
+  const s = div.querySelector('select.' + cls);
+  return s.value === OTHER ? div.querySelector('.' + cls + '-o').value.trim() : s.value;
+}
+function readLegs() {
+  return [...$('legs').children].map(d => ({ from: readPlace(d, 'from'), to: readPlace(d, 'to'), time: d.querySelector('.time').value }));
+}
+function onAddLeg() {
+  const legs = readLegs();
+  const last = legs[legs.length - 1] || {};
+  let t = '';
+  if (last.time) { const [h, m] = last.time.split(':').map(Number); const mm = Math.min(h * 60 + m + 60, 23 * 60 + 45); t = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0'); }
+  addLeg(last.to || '', '', t);
+  hidePreview();
 }
 
-function kv(k, v) { return `<div class="kv"><span>${k}</span><span>${v}</span></div>`; }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+/* ---------- form ---------- */
+function formData() {
+  return { date: $('date').value, legs: readLegs(), passengers: Number($('passengers').value), purpose: $('purpose').value.trim(), note: $('note').value.trim() };
+}
+function validate(d) {
+  if (!d.date) return 'กรุณาเลือกวันที่';
+  for (let i = 0; i < d.legs.length; i++) {
+    const l = d.legs[i];
+    if (!l.from || !l.to) return `ช่วงที่ ${i + 1}: เลือกต้นทางและปลายทาง`;
+    if (l.from === l.to) return `ช่วงที่ ${i + 1}: ต้นทางกับปลายทางซ้ำกัน`;
+    if (!l.time) return `ช่วงที่ ${i + 1}: ใส่เวลาออก`;
+    if (i && l.time <= d.legs[i - 1].time) return `ช่วงที่ ${i + 1}: เวลาออกต้องหลังช่วงก่อนหน้า`;
+  }
+  return '';
+}
+function hidePreview() { $('preview').classList.add('hidden'); }
 
 function renderResult(r) {
-  let h = `<div class="status ${r.status}">${r.status === 'CONFIRMED' ? '✅ รถว่าง จองได้ทันที' : '⚠️ เวลาชนกับคิวอื่น'}</div>`;
-  h += kv('ออกเดินทาง', esc(r.depart));
-  h += kv('กลับถึงจุดจอด (ประมาณ)', esc(r.returnAt));
-  h += kv('เดินทางเที่ยวเดียว', `${r.oneWayMin} นาที · ${r.oneWayKm} กม.`);
-  h += kv('ใช้รถทั้งทริป', `${Math.floor(r.totalMin / 60)} ชม. ${r.totalMin % 60} นาที`);
-  if (r.history && r.history.trips) h += kv('เฉลี่ยจากประวัติ', `${r.history.avgTravelMin} นาที (${r.history.trips} เที่ยว)`);
-  h += `<div style="margin-top:8px"><a class="link" href="${esc(r.routeUrl)}" target="_blank">🗺️ ดูเส้นทางบน Google Maps</a></div>`;
+  let h = `<div class="status ${r.status}">${r.status === 'CONFIRMED' ? '✅ รถว่าง จองได้ (' + esc(r.van) + ')' : '⚠️ เวลาชนกับคิวอื่น'}</div>`;
+  h += `<div class="m" style="font-size:13px;color:var(--muted)">${esc(r.date)} · รวมขับ ${r.driveMin} นาที · ${r.km} กม.</div><div class="tl">`;
+  r.legs.forEach((l, i) => {
+    h += `<div class="s"><b>${esc(l.depart)}</b> ${esc(l.from)} → ${esc(l.to)}
+      <div class="m">ถึง ~${esc(l.arrive)} · ${l.driveMin} นาที · ${l.km} กม.${l.avg && l.avg.n >= 2 ? ` · เฉลี่ยจริง ${l.avg.min} นาที (${l.avg.n} เที่ยว)` : ''}
+      · <a href="${esc(l.url)}" target="_blank">เส้นทาง</a></div>
+      ${l.late ? `<div class="late">⚠️ ไปถึงต้นทางไม่ทัน ออกได้จริง ${esc(l.depart)} (ช้า ${l.late} นาที)</div>` : ''}</div>`;
+  });
+  h += '</div>';
+  h += `<div class="hint">ใช้รถช่วง ${r.blocks.map(esc).join(', ')}${r.blocks.length > 1 ? ' — ระหว่างนั้นรถกลับไปจอดให้คนอื่นใช้ได้' : ''}</div>`;
+  h += `<div style="margin-top:8px"><a class="link" href="${esc(r.url)}" target="_blank">🗺️ ดูเส้นทางทั้งหมดบน Google Maps</a></div>`;
+  if (r.merge) {
+    h += `<div class="busy okbox">🤝 <b>ร่วมทางได้</b> กับ ${esc(r.merge.host)} (${esc(r.merge.route)})<br>ขึ้น ${esc(r.merge.pickup)} · ลง ~${esc(r.merge.drop)} · ${esc(r.merge.van)}` +
+      (r.status === 'CONFIRMED' ? '<br><span class="hint">ถ้าร่วมทาง รถจะว่างให้คนอื่นใช้ เลือกได้ในแชทหลังจอง</span>' : '') + '</div>';
+  }
   if (r.status === 'PENDING') {
     h += '<div style="margin-top:10px;font-weight:600">ชนกับ</div>';
-    (r.conflicts || []).forEach(c => h += `<div class="busy">${esc(c.time)} · ${esc(c.who)}</div>`);
-    if (r.merge) h += `<div class="busy" style="border-color:var(--ok);background:#E7F6EE">🤝 <b>ร่วมเดินทางได้</b> ${esc(r.merge.stops.join(' → '))}<br>ออก ${esc(r.merge.depart)} · เพิ่มเวลาทริปเดิม ${r.merge.extraMin} นาที</div>`;
-    if (r.alts && r.alts.length) h += `<div class="hint" style="margin-top:8px">เวลาว่างใกล้เคียง: ${r.alts.map(esc).join(', ')}</div>`;
-    h += '<div class="hint">ยังจองได้ หลังกดยืนยันจะมีตัวเลือกในแชท: ร่วมเดินทาง / เปลี่ยนเวลา / ให้ผู้ดูแลตัดสิน</div>';
+    (r.conflicts || []).forEach(c => h += `<div class="busy">[${esc(c.van)}] ${esc(c.who)}<br><span class="hint">${esc(c.summary)}</span></div>`);
+    if (r.alts && r.alts.length) h += `<div class="hint" style="margin-top:8px">เลื่อนทั้งชุดไปเวลาที่ว่าง: ${r.alts.map(esc).join(', ')}</div>`;
+    h += '<div class="hint">ยังจองได้ หลังยืนยันจะมีตัวเลือกในแชท: ร่วมทาง / เลื่อนเวลา / ให้ผู้ดูแลตัดสิน</div>';
   }
   return h;
 }
@@ -140,16 +210,10 @@ function renderResult(r) {
 function renderDayBusy() {
   const d = $('date').value;
   const items = (INIT.schedule || []).filter(s => s.date === d);
+  const multi = INIT.vans.length > 1;
   $('dayBusy').innerHTML = items.length
-    ? '<label>คิวรถวันนี้</label>' + items.map(s => `<div class="busy">${s.from}–${s.to} · ${esc(s.stops.join(', '))} (${s.passengers} คน)</div>`).join('')
-    : '<div class="free" style="margin-top:6px">✓ วันนี้ยังไม่มีคิวรถ</div>';
-}
-
-function validate(d) {
-  if (!d.destination) return 'กรุณาเลือกหรือพิมพ์ปลายทาง';
-  if (!d.date || !d.time) return 'กรุณาระบุวันและเวลาออก';
-  if (!d.siteMin) return 'กรุณาระบุเวลาที่ใช้หน้างาน';
-  return '';
+    ? '<label>รถถูกใช้ช่วง</label>' + items.map(s => `<div class="busy">${multi ? '[' + esc(s.van) + '] ' : ''}${s.from}–${s.to} · ${esc(s.who)}</div>`).join('')
+    : '<div class="free">✓ วันนี้ยังไม่มีคิวรถ</div>';
 }
 
 async function onPreview() {
@@ -169,10 +233,10 @@ async function onBook() {
   try {
     const j = await api('book', d);
     $('form').classList.add('hidden');
-    $('done').innerHTML = `<h2>การจอง #${j.id}</h2>` + renderResult(j.result) +
+    $('done').innerHTML = `<h2>การจอง #${esc(j.id)}</h2>` + renderResult(j.result) +
       '<button class="primary" onclick="liff.closeWindow()">กลับไปที่แชท</button>';
     $('done').classList.remove('hidden');
-    // ส่งข้อความในนามผู้ใช้ ให้บอทตอบกลับการ์ดพร้อมปุ่ม (ใช้ reply ไม่เปลืองโควต้า push)
+    window.scrollTo(0, 0);
     if (liff.isInClient()) {
       try { await liff.sendMessages([{ type: 'text', text: 'ดูการจอง #' + j.id }]); } catch (e) { /* ไม่มีสิทธิ์ chat_message.write */ }
     }
@@ -186,36 +250,23 @@ async function main() {
     if (!liff.isLoggedIn()) { liff.login(); return; }
     const j = await api('init');
     INIT = j;
-    $('hello').textContent = `สวัสดี ${j.user.name || ''} · ออกจาก ${j.config.depotName}` + (j.user.isAdmin ? ' · (ผู้ดูแล)' : '');
-
-    $('destSel').innerHTML = '<option value="">— เลือกปลายทาง —</option>' +
-      j.locations.map(l => `<option value="${esc(l.name)}" data-p="${esc(l.project)}">${esc(l.name)}${l.project ? ' · ' + esc(l.project) : ''}</option>`).join('') +
-      '<option value="__other">อื่นๆ (พิมพ์เอง)</option>';
-    $('destSel').onchange = () => {
-      const o = $('destSel').selectedOptions[0];
-      $('destOther').classList.toggle('hidden', $('destSel').value !== '__other');
-      if (o && o.dataset.p && !$('project').value) $('project').value = o.dataset.p;
-    };
-    $('projList').innerHTML = j.projects.map(p => `<option value="${esc(p)}">`).join('');
+    $('hello').textContent = `สวัสดี ${j.user.name || ''}` + (j.vans.length > 1 ? ` · รถ ${j.vans.length} คัน` : '') + (j.user.isAdmin ? ' · (ผู้ดูแล)' : '');
 
     const pad = n => String(n).padStart(2, '0');
     const iso = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
     const now = new Date(), tmr = new Date(now.getTime() + 86400000), max = new Date(now.getTime() + j.config.aheadDays * 86400000);
     $('date').min = iso(now); $('date').max = iso(max); $('date').value = iso(tmr);
-    $('time').value = '08:00';
-    $('date').onchange = renderDayBusy; renderDayBusy();
+    $('date').onchange = () => { renderDayBusy(); hidePreview(); };
+    renderDayBusy();
 
-    $('siteMin').value = j.config.defaultSiteMin;
-    $('siteChips').innerHTML = [30, 60, 120, 180, 240, 360].map(m =>
-      `<span class="chip" data-m="${m}">${m < 60 ? m + ' นาที' : m / 60 + ' ชม.'}</span>`).join('');
-    const syncChips = () => document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', Number(c.dataset.m) === Number($('siteMin').value)));
-    document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('siteMin').value = c.dataset.m; syncChips(); });
-    $('siteMin').oninput = syncChips; syncChips();
+    const depot = (j.vans[0] && j.vans[0].depot) || '';
+    addLeg(depot, '', '08:00');
+    $('btnAdd').onclick = onAddLeg;
 
-    $('passengers').innerHTML = Array.from({ length: j.config.seats }, (_, i) => `<option>${i + 1}</option>`).join('');
+    $('passengers').innerHTML = Array.from({ length: j.config.maxSeats }, (_, i) => `<option>${i + 1}</option>`).join('');
+    $('passengers').onchange = hidePreview;
     $('btnPreview').onclick = onPreview;
     $('btnBook').onclick = onBook;
-    ['destSel', 'destOther', 'date', 'time', 'siteMin', 'passengers'].forEach(id => $(id).addEventListener('change', () => $('preview').classList.add('hidden')));
 
     $('loading').classList.add('hidden'); $('form').classList.remove('hidden');
   } catch (e) {
